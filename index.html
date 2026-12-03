@@ -1383,13 +1383,17 @@ function spawnEnemy(forceName) {
 // ============================================================
 function answerOf(e) { return e.word.en.toLowerCase(); }
 
+// Space is reported differently on some tablets/keyboards (Japanese full-width space, old "Spacebar", or only via code/keyCode)
+function isSpaceKey(ev) { return ev.key === " " || ev.key === "Spacebar" || ev.key === "\u3000" || ev.code === "Space" || ev.keyCode === 32; }
 window.addEventListener("keydown", (ev) => {
-  if (state === "tutorial") { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); closeTutorial(); } return; }
+  const space = isSpaceKey(ev);
+  if (state === "tutorial") { if (ev.key === "Enter" || space) { ev.preventDefault(); closeTutorial(); } return; }
   if (state !== "play") return;
   audioOn();
-  if (ev.key === "Process" || ev.isComposing || ev.keyCode === 229) { showIme(); ev.preventDefault(); return; }
+  if (!space && (ev.key === "Process" || ev.isComposing || ev.keyCode === 229)) { showIme(); ev.preventDefault(); return; }
   if (ev.key === "Backspace" || ev.key === "Escape") { target = null; typed = ""; spellMode = false; ev.preventDefault(); return; }
-  if (ev.key === " ") {
+  if (ev.key === "Enter" && !target) { ev.preventDefault(); toggleSpellMode(); return; }   // ENTER also opens/closes the spellbook
+  if (space) {
     ev.preventDefault();
     if (!spellMode && target) {                        // in the middle of a word/phrase
       if (answerOf(target)[typed.length] === " ") { typed += " "; SFX.key(typed.length); }
@@ -1709,7 +1713,7 @@ function learnNextSpell() {
   setTimeout(() => SFX.learn(), 900);
 }
 let tutorialT = 0;
-document.getElementById("game").addEventListener("pointerdown", () => closeTutorial());
+document.getElementById("game").addEventListener("pointerdown", () => closeTutorial());   // spells must be typed — no tapping
 function closeTutorial() { if (state !== "tutorial" || tutorialT < 0.6) return; state = "play"; SFX.spellReady(); }
 function drawTutorial() {
   tutorialT += 1 / 60;
@@ -1722,8 +1726,8 @@ function drawTutorial() {
   text("Type words → MP fills up", L0 + 40, b.y + 155, 24, "#ffffff", null, "left");
   text("単語をタイプすると MP がたまる", L0 + 40, b.y + 183, 20, "#c9b6ff", null, "left");
   ctx.fillStyle = "#ffd55a"; ctx.fillRect(L0 - 18, b.y + 217, 36, 36); text("2", L0, b.y + 236, 28, "#1a1033");
-  text("Press SPACE → type a spell name", L0 + 40, b.y + 225, 24, "#ffffff", null, "left");
-  text("SPACE をおして、まほうの名前をタイプ", L0 + 40, b.y + 253, 20, "#c9b6ff", null, "left");
+  text("Press SPACE (or ENTER) → type a spell name", L0 + 40, b.y + 225, 24, "#ffffff", null, "left");
+  text("SPACE か ENTER をおして、まほうの名前をタイプ", L0 + 40, b.y + 253, 20, "#c9b6ff", null, "left");
   text("Your spells / あなたのまほう", W / 2, b.y + 305, 24, "#ffd55a");
   known.forEach((sp, i) => {
     const y = b.y + 350 + i * 58;
@@ -2620,7 +2624,7 @@ function drawHud() {
   if (known.length) {
     if (spellMode) {                                       // while casting: what the spell does / how to cancel
       const pick = spellTyped ? known.find(s => s.name.startsWith(spellTyped)) : null;
-      const msg = pick ? pick.name + ": " + pick.info.split(" / ")[1] : "SPACE = cancel / やめる";
+      const msg = pick ? pick.name + ": " + pick.info.split(" / ")[1] : "SPACE / ENTER = cancel / やめる";
       ctx.font = `16px ${FONT}`; const mw = ctx.measureText(msg).width + 24;
       const mb2 = pixelBox(sx0 + 188 - mw / 2, sy0 - 42, mw, 34, "#1a1033", pick ? pick.color : "#8a6a9a", false);
       text(msg, mb2.x + mb2.w / 2, mb2.y + mb2.h / 2, 16, pick ? pick.color : "#a99bc4");
