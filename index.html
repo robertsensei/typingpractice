@@ -1385,7 +1385,7 @@ function spawnEnemy(forceName) {
   enemies.push({
     type: t, word: w, jp: jpRoll(w),
     x: W + 60, y, baseY: y,
-    speed: (BASE_SPEED + wave * 7 + Math.random() * 12) * (t.spd || 1) * (CLASS_LIST ? (wave <= 2 ? 0.8 : 0.9) : 1),
+    speed: (BASE_SPEED + wave * 7 + Math.random() * 12) * (t.spd || 1),
     t: Math.random() * 6, hitFlash: 0, dying: false,
   });
 }
